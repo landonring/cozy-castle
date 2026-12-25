@@ -3249,7 +3249,9 @@ if (window.THREE) try {
         vec2 wob = (vec2(noise(css * .09), noise(css * .09 + 40.)) - .5) * 2.2 * pr;   // hand wobble
         vec2 u = v + wob * px, o = px * pr * (.62 + .4 * noise(css * .03 + 9.));        // pen pressure
         vec2 a = vec2(o.x, 0.), b = vec2(0., o.y);
-        float d = dep(u), dl = dep(u-a), dr = dep(u+a), dd = dep(u-b), du = dep(u+b);
+        vec2 at = (floor(u / px) + .5) * px, whole = max(vec2(1.), floor(o / px + .5)) * px;   // depth is read at whole pixels, evenly spaced, or flat land near the horizon looks like an edge
+        vec2 p = vec2(whole.x, 0.), q0 = vec2(0., whole.y);
+        float d = dep(at), dl = dep(at-p), dr = dep(at+p), dd = dep(at-q0), du = dep(at+q0);
         float nearD = min(d, min(min(dl, dr), min(dd, du)));
         float eD = (abs(1./dl + 1./dr - 2./d) + abs(1./dd + 1./du - 2./d)) * nearD;   // one over depth is exactly straight across a flat surface
         float eN = length(nor(u-a) - nor(u+a)) + length(nor(u-b) - nor(u+b));
