@@ -1645,7 +1645,7 @@ if (window.THREE) try {
 
   // --- The town. Pieces are filed by map tile, so any search looks only nearby ---
   // A piece is { data, box, matrix, flag } and, for walls and paths, a group of its own.
-  const town = new T.Group(); boxWorld.add(town);
+  const town = new T.Group(), laid = new T.Group(); boxWorld.add(town, laid);   // laid: paths, walls and rivers, which always stay outdoors
   const pieces = new Set(), filed = new Map(); let townDirty = true;
   function eachTile([x0, x1, z0, z1], fn) { for (let cz = tileOf(z0); cz <= tileOf(z1); cz++) for (let cx = tileOf(x0); cx <= tileOf(x1); cx++) fn(tileId(cx, cz), cx, cz); }
   function piecesNear(x0, x1, z0, z1) {
@@ -1736,7 +1736,7 @@ if (window.THREE) try {
     const top = modelFor(p.data).top;
     if (top) { flagSpot.position.set(0, top + 1.45, 0); flagSpot.rotation.y = .4 - (p.data.r || 0); flagSpot.updateMatrix(); (p.flag ||= new T.Matrix4()).multiplyMatrices(p.matrix, flagSpot.matrix); }
   }
-  function drop(p) { if (p.group) { emptyPiece(p.group, p.data); town.remove(p.group); p.group = null; } }
+  function drop(p) { if (p.group) { emptyPiece(p.group, p.data); laid.remove(p.group); p.group = null; } }
   function attach(p) {
     edits++; shadowsDirty = tuftsDirty = townDirty = true;
     if (p.wild) { felled.delete(p.wild); return; }
@@ -1791,7 +1791,7 @@ if (window.THREE) try {
   }
   function raiseStrips(ms) {
     const stop = performance.now() + ms;
-    while (waiting.length && performance.now() < stop) { const p = waiting.shift(); if (p.group || !pieces.has(p)) continue; p.group = buildPiece(p.data); town.add(p.group); shadowsDirty = true; }
+    while (waiting.length && performance.now() < stop) { const p = waiting.shift(); if (p.group || !pieces.has(p)) continue; p.group = buildPiece(p.data); laid.add(p.group); shadowsDirty = true; }
   }
   function into(geo, mat, matrix) { let q = pools.get(geo); if (!q) pools.set(geo, q = { mat, list: [], mesh: null }); q.list.push(matrix); }
   const reds = new WeakMap(); let doomed = new Set();     // pieces about to be cleared are drawn in red
@@ -3114,7 +3114,7 @@ if (window.THREE) try {
   }
   function lightRooms() { sun.target.position.set(you.x, 0, you.z); sun.position.set(-42, 62, 34).add(sun.target.position); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 160 }); sun.shadow.camera.updateProjectionMatrix(); sun.target.updateMatrixWorld(); sun.shadow.normalBias = .06; shadowsDirty = true; }
   function through(change) { if (going) return; going = true; keys.clear(); if (drag) cancelDrag(); $('curtain').classList.add('closed'); setTimeout(() => { if (you) change(); going = false; requestAnimationFrame(() => $('curtain').classList.remove('closed')); }, still.matches ? 0 : 420); }
-  function setIndoors(on) { boxWorld.visible = boxSoft.visible = !on; indoorGroup.visible = on; (on ? scene : boxWorld).add(town); skyMesh.visible = leaves.visible = rain.visible = splash.visible = !on; }
+  function setIndoors(on) { boxWorld.visible = boxSoft.visible = !on; indoorGroup.visible = on; (on ? scene : boxWorld).add(town); skyMesh.visible = sky.visible = leaves.visible = rain.visible = splash.visible = !on; }
   function goInside(d) {
     through(() => { const [, hz] = HALF[d.k](d), out = hz + (d.k === 'palace' ? 2.6 : 1.4); indoors = { d, plan: PLACES[d.k](d), folk: [], back: { x: d.x + Math.sin(d.r) * out, z: d.z + Math.cos(d.r) * out, yaw: d.r + Math.PI } }; if (you.horse) { you.mount = [you.horse, you.legs]; you.horse = null; } setIndoors(true); showLevel(0); });
   }
